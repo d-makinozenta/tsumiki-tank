@@ -77,7 +77,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
 #rme{margin-top:8px;text-align:left;font-weight:800}#rme[hidden]{display:none}
 #rstat{margin:4px 0}#rstat:empty{display:none}
 #rank .row{margin-top:14px}
-#rr:empty{display:none}
+#rr:empty,#pm:empty{display:none}
 /* タッチ */
 .touch{display:none}
 .coarse.playing .touch{display:block}
@@ -116,7 +116,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
     </div></div>
     <div id="banner" class="pane"><div class="band"><h2 id="bh"></h2><p id="bp"></p></div></div>
     <div id="result" class="pane"><div class="band"><h2 id="rh"></h2><p id="rp"></p><p id="rr" role="status"></p><div id="tally"></div><div class="row"><button id="again">もういちど</button><button id="home" class="sub">タイトルへ</button></div></div></div>
-    <div id="pause" class="pane"><div class="band"><h2>ポーズ</h2><div class="row"><button id="resume">つづける</button><button id="quit" class="sub">タイトルへ</button></div></div></div>
+    <div id="pause" class="pane"><div class="band"><h2>ポーズ</h2><p id="pm" role="status"></p><div class="row"><button id="resume">つづける</button><button id="quit" class="sub">タイトルへ</button></div></div></div>
     <div id="msg" role="status"></div>
     <div id="stick" class="touch"><i></i></div>
     <button id="bomb" class="touch">爆弾</button>
@@ -324,7 +324,7 @@ function clearAll(){tanks.forEach(t=>scene.remove(t.m));bullets.forEach(b=>scene
 function setup(){
  clearAll();const L=LV[mi];build(L);const[px,py]=L.p.split(',').map(Number);epoch=guest()?epoch:epoch+1;events=[];broken=[];
  const one=addTank('P',px,py,0);let two=null;
- if(net){const[ax,ay]=[[0,2],[0,-2],[0,1],[0,-1],[-1,0],[1,0]].map(([a,b])=>[px+a,py+b]).find(([a,b])=>!at(a,b));two=addTank('Q',ax,ay,0);two.fq=0}
+ if(net){const[ax,ay]=[[0,2],[0,-2],[0,1],[0,-1],[-1,0],[1,0]].map(([a,b])=>[px+a,py+b]).find(([a,b])=>!at(a,b));two=addTank('Q',ax,ay,0);two.fq=0;if(net.away){two.alive=false;scene.remove(two.m)}}
  me=guest()?two:one;ally=net?(guest()?one:two):null;me.cd=0;ret.mat.color.copy(C(KIND[me.k].col));
  L.e.split(' ').forEach((s,i)=>{if(remain&&!remain.includes(i))return;const[x,y]=s.slice(1).split(',').map(Number);addTank(s[0],x,y,Math.PI).id=i});
  fieldT=0;elapsed=0;hud();
@@ -490,7 +490,7 @@ const sm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/
 st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);sm(e)});st.addEventListener('pointermove',e=>{if(st.hasPointerCapture(e.pointerId))sm(e)});
 const s0=()=>{stick.x=stick.y=0;knob.style.transform=''};st.addEventListener('pointerup',s0);st.addEventListener('pointercancel',s0);
 $('bomb').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')wantMine=true});
-function setPause(v){if(net)net.dirty=true;if(v&&!['play','intro','dead','clear'].includes(state))return;if(v===paused)return;paused=v;for(const k in keys)keys[k]=false;s0();firing=wantMine=false;show(v?'pause':state==='intro'||state==='clear'?'banner':null);if(v)$('resume').focus();else document.activeElement?.blur()}
+function setPause(v){if(net)net.dirty=true;if(v&&!['play','intro','dead','clear'].includes(state))return;if(v===paused)return;paused=v;for(const k in keys)keys[k]=false;s0();firing=wantMine=false;pauseNote();show(v?'pause':state==='intro'||state==='clear'?'banner':null);if(v)$('resume').focus();else document.activeElement?.blur()}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){setPause(!paused);return}
  if(state==='title'||state==='over'||paused)return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat&&state==='play')wantMine=true;keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
@@ -523,12 +523,12 @@ $('nok').onclick=saveName;$('nick').onkeydown=e=>{if(e.key==='Enter'&&!e.isCompo
 $('nskip').onclick=()=>{if(nameThen)skipName=true;nameDone()};$('nbtn').onclick=()=>openName();nameBtn();
 /* 面をクリアするたびに送る。送れなかった分は端末に残し、次の機会に送り直す */
 function cleared(){if(!named())return;const s=mi+1;let mode='solo',mate='';
- if(net){mode='coop';mate=net.mk||'';if(guest()&&mate)return} // 2人の記録は1Pが送る。1Pが未登録なら2Pが送る
+ if(net&&!net.away){if(net.swap)return;mode='coop';mate=net.mk||'';if(guest()&&mate)return} // 2人の記録は1Pが送る。1Pが未登録なら2Pが送る
  const q=store.get('queue',{}),k=mode+mate;if(!(q[k]&&q[k].stage>=s))q[k]={mode,mate,stage:s};store.set('queue',q);flush()}
 function flush(){if(!named())return Promise.resolve();return sending=sending||(async()=>{await null;try{for(;;){const q=store.get('queue',{}),k=Object.keys(q)[0];if(!k)break;const j=q[k];let r=null;
    try{r=await api('score',{id:who.id,...j})}catch(e){if(e&&e.status===409){await api('name',{id:who.id,name:who.name});continue}if(!(e&&e.status===400))throw e}
    if(r)lastRank[j.mode]=r;const n=store.get('queue',{});if(n[k]&&n[k].stage===j.stage){delete n[k];store.set('queue',n)}}}catch{}finally{sending=null}})()}
-async function showRank(){const mode=net?'coop':'solo';$('rr').textContent='';if(!named())return;await flush();if(state!=='over')return;
+async function showRank(){const mode=net&&!net.away?'coop':'solo';$('rr').textContent='';if(!named())return;await flush();if(state!=='over')return;
  if(Object.values(store.get('queue',{})).some(j=>j.mode===mode)){$('rr').textContent='記録を送れませんでした。次に遊ぶときに送り直します。';return}
  if(net&&guest()&&net.mk){ // 1Pの送信が届くのを待って、自分の最高の組を見る
   await new Promise(r=>setTimeout(r,1200));try{const d=await api('ranking?mode=coop&k='+who.k);if(d.me)lastRank.coop={rank:d.me.rank,total:d.total,best:d.me.s}}catch{}if(state!=='over')return}
@@ -561,44 +561,51 @@ let pjs=null;
 const loadPeer=()=>pjs=pjs||new Promise((ok,ng)=>{const s=document.createElement('script');s.src='vendor/peerjs.min.js';s.onload=()=>ok(window.Peer);s.onerror=()=>{pjs=null;s.remove();ng({code:'network'})};document.head.append(s)});
 async function p2pJoin(name,role){
  const Peer=await loadPeer(),host=role==='host',id='tsumiki-'+name,peer=host?new Peer(id):new Peer(),mates=new Map();
- let mine={},n=0,over=false,beat=0;
+ let mine={},n=0,over=false,beat=0,off=0;
  const packet=()=>({n:++n,P:mine}),alive=c=>c.open&&performance.now()-c.seen<5000;
  const send=()=>{for(const c of mates.values())if(c.open&&(!c.dataChannel||c.dataChannel.bufferedAmount<65536))try{c.send(packet())}catch{}};
- const end=()=>{over=true;clearInterval(beat);removeEventListener('pagehide',end);peer.destroy()};
+ const end=()=>{over=true;clearInterval(beat);removeEventListener('pagehide',bye);removeEventListener('online',refresh);peer.destroy()};
+ const bye=()=>{mine={...mine,bye:1};send()},refresh=()=>{if(!host||over||peer.destroyed)return;if(!peer.disconnected)peer.disconnect();setTimeout(()=>{if(!over&&peer.disconnected&&!peer.destroyed)peer.reconnect()},100)};
  const add=c=>{c.seen=performance.now();c.last=0;c.P={};
   c.on('data',d=>{if(!d||typeof d!=='object')return;c.seen=performance.now();if(!(d.n>c.last)||!d.P||typeof d.P!=='object')return;c.last=d.n;c.P=d.P});
   c.on('close',()=>{if(mates.get(c.peer)===c)mates.delete(c.peer)});c.on('error',()=>{});
   const open=()=>{c.seen=performance.now();mates.set(c.peer,c);send()};c.open?open():c.on('open',open)};
- addEventListener('pagehide',end);
- try{await new Promise((ok,ng)=>{const t=setTimeout(()=>ng({code:'timeout'}),20000),done=f=>v=>{clearTimeout(t);f(v)};
+ addEventListener('pagehide',bye);addEventListener('online',refresh);
+ try{await new Promise((ok,ng)=>{const t=setTimeout(()=>ng({code:'timeout'}),back?7000:20000),done=f=>v=>{clearTimeout(t);f(v)};
   peer.on('error',e=>done(ng)({code:e.type==='unavailable-id'?'taken':e.type==='peer-unavailable'?'no_room':'network'}));
   peer.on('open',()=>{if(host)return done(ok)();const c=peer.connect(id,{serialization:'json'});add(c);c.on('open',done(ok))})})}
  catch(e){end();throw e}
- if(host){peer.on('connection',c=>{if(mates.size>3)c.on('open',()=>c.close());else add(c)});peer.on('disconnected',()=>{if(!over)setTimeout(()=>{if(!over&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1500)})}
- beat=setInterval(send,1000);
+ if(host){peer.on('connection',c=>{if([...mates.values()].filter(alive).length>3)c.on('open',()=>c.close());else add(c)});peer.on('disconnected',()=>{if(!over)setTimeout(()=>{if(!over&&peer.disconnected&&!peer.destroyed)peer.reconnect()},1500)})}
+ beat=setInterval(()=>{for(const[k,c]of mates)if(performance.now()-c.seen>30000){mates.delete(k);c.close()}send();
+  off=host&&peer.disconnected&&!peer.destroyed?off+1:0;if(off>2){off=0;try{peer.reconnect()}catch{}}},1000);
  return{peers:()=>[{peer:peer.id||id,sameTab:true,kind:'viewer',presence:mine},...[...mates.values()].filter(alive).map(c=>({peer:c.peer,sameTab:false,kind:'viewer',presence:c.P}))],
-  connected:()=>!over,presence:async p=>{mine={...mine,...p};send()},leave:async()=>end()}}
+  connected:()=>!over,presence:async p=>{mine={...mine,...p};send()},refresh,leave:async()=>{bye();setTimeout(end,250)}}}
 async function connect(role){
  if(!window.claude||!window.claude.use)return{join:name=>p2pJoin(name,role)};
  roomP=roomP||window.claude.use('room');const r=await later(roomP,20000);if(r===null)roomP=null;return r||null}
-let trying=0;
+let trying=0,back=null,backT=0;
+/* 切れた部屋へ、3分間は自動で入り直す */
+const stopBack=()=>{back=null;clearTimeout(backT)};
+function failed(t){const b=back;if(!b)return lobby(t);$('num').value=b.code;
+ if(performance.now()>b.until){stopBack();return lobby('部屋に戻れませんでした。通信を確かめて、「番号で入る」を押してください。')}
+ lobby('接続が切れました。番号 '+b.code+' の部屋に戻ろうとしています…');clearTimeout(backT);backT=setTimeout(()=>{if(back===b&&!net)enter('guest',b.code)},2500)}
 async function enter(role,code,again=3){
- audio();const my=++trying;$('mk').disabled=$('jn').disabled=true;$('om').textContent='つないでいます…';
- const bad=t=>{if(my===trying)lobby(t)};
+ audio();const my=++trying;$('mk').disabled=$('jn').disabled=true;if(!back)$('om').textContent='つないでいます…';
+ const bad=t=>{if(my===trying)failed(t)};
  try{const lob=await connect(role);if(my!==trying)return;
   if(!lob)return bad('この画面ではオンラインにつなげませんでした。Claudeにサインインして、共有されたリンクから開いてください。');
   const room=await lob.join('tank-'+code);if(my!==trying){room.leave().catch(()=>{});return}
   net={role,code,room,mate:null,k:[0,0],n:0,sent:0,since:performance.now(),miss:0,wait:false,f:0,m:0,seenF:null,seenM:null,rtt:.1,last:null,lastEv:0,dirty:true};
   await room.presence({r:role,nm:who.name,k:who.k});if(!net||net.room!==room)return;
   document.body.classList.toggle('p2',role==='guest');$('who').textContent=role==='host'?'1P':'2P';$('who').hidden=false;
-  lobby(role==='host'?'この番号を相手に伝えてください。相手が入るのを待っています。':'部屋をさがしています…',code);
+  lobby(role==='host'?'この番号を相手に伝えてください。相手が入るのを待っています。':back?'番号 '+code+' の部屋に戻ろうとしています…':'部屋をさがしています…',code);
  }catch(e){const c=e&&e.code;if(my!==trying)return;if(c==='taken'&&role==='host'&&again)return enter(role,newCode(),again-1);
   bad(c==='not_permitted'?'このアカウントでは部屋に入れません。':c==='no_room'?'その番号の部屋が見つかりません。番号を確かめてください。':c==='timeout'?'相手とつながりませんでした。別の回線(スマホの回線など)でためしてください。':'つながりませんでした。少し待ってからもう一度ためしてください。')}}
 const newCode=()=>String(1000+(Math.random()*9000|0));
-$('mk').onclick=()=>enter('host',newCode());
-const joinNow=()=>{const c=$('num').value.replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(c)){$('om').textContent='4けたの番号を入れてください。';$('num').focus();return}enter('guest',c)};
+$('mk').onclick=()=>{stopBack();enter('host',newCode())};
+const joinNow=()=>{const c=$('num').value.replace(/[０-９]/g,d=>String.fromCharCode(d.charCodeAt(0)-65248)).trim();if(!/^\d{4}$/.test(c)){$('om').textContent='4けたの番号を入れてください。';$('num').focus();return}stopBack();enter('guest',c)};
 $('jn').onclick=joinNow;$('num').onkeydown=e=>{if(e.key==='Enter'&&!$('jn').disabled)joinNow()};
-$('oback').onclick=()=>{trying++;if(net){leave();openOnline()}else title()};
+$('oback').onclick=()=>{stopBack();trying++;if(net){leave();openOnline()}else title()};
 $('ostart').onclick=()=>{if(net&&net.mate)go(0)};
 
 function netTick(now){
@@ -606,27 +613,43 @@ function netTick(now){
  if(!net)return;
  const ps=net.room.peers().filter(p=>!p.sameTab&&p.kind==='viewer');
  const on=net.room.connected();
- if(!net.mate){ // 待合室
-  const other=ps.find(p=>p.presence.r===(net.role==='host'?'guest':'host'));
-  if(!on||!other){if(net.role==='guest'&&now-net.since>9000){leave();lobby('その番号の部屋が見つかりません。番号を確かめてください。')}return}
-  if(net.role==='guest'){const mine=net.room.peers().find(p=>p.sameTab);if(!mine||!other.presence.to)return;if(other.presence.to!==mine.peer){leave();lobby('その部屋はもう2人そろっています。');return}}
-   net.mate=other.peer;net.miss=0;net.mn=cleanName(other.presence.nm);net.mk=/^[0-9a-f]{16}$/.test(other.presence.k)&&other.presence.k!==who.k?other.presence.k:'';
-  if(net.role==='host'){net.room.presence({to:other.peer}).catch(()=>{});$('om').textContent=(net.mn?net.mn+' さん(2P)':'2P')+'が入りました! いつでも始められます。';$('ostart').hidden=false;$('ostart').focus();jingle([523,659,784])}
-  else $('om').textContent='入れました! '+(net.mn?net.mn+' さん(1P)':'1P')+'が始めるのを待っています。';
+ if(!net.mate){ // 待合室。ゲーム中に切れた相手が戻るのもここで待つ
+  const host=net.role==='host',c=ps.filter(p=>p.presence.r===(host?'guest':'host')&&!p.presence.bye),other=c.find(p=>p.peer!==net.old)||c[0];
+  if(!on||!other){if(!host&&now-net.since>9000){leave();failed('その番号の部屋が見つかりません。番号を確かめてください。')}if(!net||!net.away)return}
+  else if(!host){const mine=net.room.peers().find(p=>p.sameTab);if(!mine||other.presence.to!==mine.peer){if(now-net.since>7000){leave();failed('その部屋はもう2人そろっています。')}return}}
+  if(other){const k=/^[0-9a-f]{16}$/.test(other.presence.k)&&other.presence.k!==who.k?other.presence.k:'';
+   if(net.away&&k!==net.mk)net.swap=true;
+   net.mate=other.peer;net.miss=0;net.mn=cleanName(other.presence.nm);net.mk=k;net.last=null;
+   if(host)net.room.presence({to:other.peer}).catch(()=>{});
+   if(net.away){net.away=false;net.dirty=true;pauseNote();note((net.mn?net.mn+' さん':'2P')+'が戻りました! 次のステージか、やられたときに復帰します',6);jingle([523,659,784])}
+   else if(host){$('om').textContent=(net.mn?net.mn+' さん(2P)':'2P')+'が入りました! いつでも始められます。';$('ostart').hidden=false;$('ostart').focus();jingle([523,659,784])}
+   else{stopBack();$('om').textContent='入れました! '+(net.mn?net.mn+' さん(1P)':'1P')+'が始めるのを待っています。'}}
  }
+ if(!net.mate)return;
  const p=on&&ps.find(p=>p.peer===net.mate);
+ if(p&&p.presence.bye)return lost(true);
+ // 1P側: 切れたと気づく前に、同じ人が新しい接続で戻ってきた
+ if(net.role==='host'&&ps.some(q=>q.peer!==net.mate&&q.presence.r==='guest'&&!q.presence.bye)&&!p)return lost();
+ // 2P側: 1Pが先に「切れた」と判断した。取り直されるのを少し待つ
+ if(p&&net.role==='guest'&&p.presence.to!==net.room.peers().find(q=>q.sameTab).peer){net.miss=net.miss||now;if(now-net.miss>4000)return lost();net.wait=true;return}
  if(!p){net.miss=net.miss||now;if(now-net.miss>(on?4000:12000))return lost();if(now-net.miss>700){net.wait=true;if(state!=='title')note('相手との接続を待っています…',1)}}
  else{net.miss=0;const g=net.role==='guest'?p.presence.g:p.presence.i;const away=!!(g&&g.p);
   if(away&&!paused&&['play','intro','dead','clear'].includes(state))note('相手がポーズ中です',.5);
   net.wait=away;
   if(g&&g!==net.last){net.last=g;try{net.role==='guest'?applySnap(g,now):applyInput(g)}catch(e){console.warn('受信データを無視しました',e)}}}
- if(net&&state==='play'&&me&&!me.alive&&ally&&ally.alive&&!net.wait)note('やられた! 相手がまだ戦っています',.5);
+ if(net&&state==='play'&&me&&!me.alive&&ally&&ally.alive&&!net.wait)note(net.back?'次のステージか、1Pがやられたときに復帰します':'やられた! 相手がまだ戦っています',.5);
  netSend(false,now)}
-function lost(){const host=net.role==='host',inGame=!['title','over'].includes(state);
- if(!inGame&&state==='title'){leave();lobby('相手がいなくなりました。');return}
- if(state==='over'){leave();note('相手が退出しました');return}
- if(!host){title();note('1Pとの接続が切れました',8);return}
- if(ally&&ally.alive){ally.alive=false;scene.remove(ally.m)}const wasPaused=paused;leave();if(!wasPaused)setPause(true);note('相手の接続が切れました。ここからは1人で続けられます',8)}
+/* 相手が切れた。1Pは部屋を残して待ち、2Pは同じ番号へ自動で入り直す */
+function lost(bye){const code=net.code;
+ if(net.role==='guest'){title();show('online');
+  if(bye)return lobby('1Pが退出したので、部屋は閉じました。');
+  stopBack();back={code,until:performance.now()+180000};failed();return}
+ Object.assign(net,{old:net.mate,mate:null,miss:0,wait:false,in:null,seenF:null,seenM:null,last:null,dirty:true});
+ net.room.presence({to:'',g:null}).catch(()=>{});if(!bye&&net.room.refresh)net.room.refresh();
+ if(state==='title'){lobby('相手がいなくなりました。同じ番号でもう一度入れます。',code);return}
+ net.away=true;if(ally&&ally.alive){ally.alive=false;scene.remove(ally.m)}
+ if(!paused)setPause(true);pauseNote();if(state==='over')note('相手がいなくなりました。同じ番号 '+code+' で戻れます',8)}
+function pauseNote(){$('pm').textContent=!net||net.role!=='host'?'':net.away?'相手の接続が切れました。1人で続けられます。相手は番号 '+net.code+' で戻れます。':'部屋番号 '+net.code}
 
 /* 送信: 約25回/秒。まるごと最新の状態を送るので、途中が抜けても追いつく */
 function netSend(force,now=performance.now()){
@@ -657,7 +680,7 @@ function applySnap(g,now){
  const fresh=g.e!==epoch||state==='title';
  mi=Math.floor(num(g.mi,0,LV.length-1));lives=num(g.l,0,99);net.k=arr(g.k,2).map(v=>num(v,0,999));
  kills={};for(const k in KIND)if(g.kl&&g.kl[k])kills[k]=num(g.kl[k],0,999);
- if(fresh){epoch=num(g.e,0,1e9);remain=Array.isArray(g.id)?g.id.map(Number):null;setup();state='';net.lastEv=0}
+ if(fresh){epoch=num(g.e,0,1e9);remain=Array.isArray(g.id)?g.id.map(Number):null;setup();state='';net.lastEv=0;const q=arr(g.t,12)[1];net.back=Array.isArray(q)&&!q[4]}
  arr(g.t,12).forEach((v,i)=>{const t=tanks[i];if(!t||!Array.isArray(v))return;if(t!==me){t.nx=num(v[0],0,2200)/100;t.ny=num(v[1],0,1500)/100;t.na=num(v[2],-1e6,1e6)/100;t.nt=num(v[3],-1e6,1e6)/100;if(fresh){t.x=t.nx;t.y=t.ny;t.a=t.na;t.ta=t.nt}}
   if(!v[4]&&t.alive){if(fresh){t.alive=false;scene.remove(t.m)}else{if(t!==me){t.x=t.nx;t.y=t.ny}wreck(t)}}});
  for(const c of arr(g.c,330))if(grid[c]===2)crumble(c);
