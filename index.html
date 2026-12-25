@@ -58,6 +58,26 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
 #online [hidden],#again[hidden],#who[hidden]{display:none}
 #who{background:var(--blue);border-radius:8px;padding:3px 10px;font-weight:800}
 .p2 #who{background:var(--cream);color:var(--red)}
+#subrow{margin-top:14px}#subrow button{font-size:15px;min-height:44px;padding:8px 16px}#subrow[hidden]{display:none}
+#name .card,#rank .card{max-width:560px}
+#name h2,#rank h2{margin:0 0 6px;font-size:28px;line-height:1.2;color:var(--red)}
+#name p{margin:0 0 12px}
+#nick{font:400 22px/1 "Mochiy Pop One","M PLUS Rounded 1c",sans-serif;width:100%;max-width:300px;height:52px;text-align:center;border:3px solid #b99a6b;border-radius:12px;background:#fff;color:var(--ink);margin-bottom:14px}
+#nick:focus-visible{outline:4px solid var(--blue);outline-offset:2px}
+#rank .card{display:flex;flex-direction:column;max-height:100%}
+#rank .tabs{display:flex;justify-content:center;gap:10px;margin:4px 0 12px}
+#rank .tabs button{font-size:15px;min-height:44px;padding:8px 18px;background:#ead9b4;box-shadow:none}
+#rank .tabs button[aria-pressed=true]{background:var(--blue);color:#fff}
+#rlist{list-style:none;margin:0;padding:0;overflow-y:auto;touch-action:pan-y;flex:0 1 auto;text-align:left;font-weight:800}
+#rlist li,#rme{display:grid;grid-template-columns:3.2em minmax(0,1fr) auto;gap:10px;align-items:center;padding:7px 12px;border-radius:10px}
+#rlist li:nth-child(odd){background:#f6e6c0}
+#rlist .rk{font:400 18px/1.3 "Mochiy Pop One",sans-serif;color:var(--red)}
+#rlist .nm,#rme .nm{overflow-wrap:anywhere}
+#rlist .me,#rme{background:var(--yel)!important}
+#rme{margin-top:8px;text-align:left;font-weight:800}#rme[hidden]{display:none}
+#rstat{margin:4px 0}#rstat:empty{display:none}
+#rank .row{margin-top:14px}
+#rr:empty{display:none}
 /* タッチ */
 .touch{display:none}
 .coarse.playing .touch{display:block}
@@ -76,6 +96,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
       <div class="card">
         <ul class="keys" id="keys"></ul>
         <div class="row"><button id="start">はじめる</button><button id="co" class="sub">2人でオンライン</button><span id="cont" class="row"></span></div>
+        <div class="row" id="subrow" hidden><button id="rbtn" class="sub">ランキング</button><button id="nbtn" class="sub"></button></div>
       </div>
     </div>
     <div id="online" class="pane"><div class="card">
@@ -83,8 +104,18 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
       <div class="row" id="pickrow"><button id="mk">部屋をつくる</button><input id="num" inputmode="numeric" maxlength="4" placeholder="0000" autocomplete="off" aria-label="部屋番号(4けた)"><button id="jn">番号で入る</button></div>
       <div class="row" style="margin-top:14px"><button id="ostart" hidden>ゲーム開始</button><button id="oback" class="sub">もどる</button></div>
     </div></div>
+    <div id="name" class="pane"><div class="card">
+      <h2>ニックネーム</h2><p id="nm" role="status"></p>
+      <input id="nick" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ニックネーム(10文字まで)" placeholder="10文字まで">
+      <div class="row"><button id="nok">登録する</button><button id="nskip" class="sub"></button></div>
+    </div></div>
+    <div id="rank" class="pane"><div class="card">
+      <h2>ランキング</h2><div class="tabs"><button id="rsolo">1人プレイ</button><button id="rcoop">2人プレイ</button></div>
+      <p id="rstat" role="status"></p><ol id="rlist"></ol><div id="rme" hidden></div>
+      <div class="row"><button id="rback" class="sub">もどる</button></div>
+    </div></div>
     <div id="banner" class="pane"><div class="band"><h2 id="bh"></h2><p id="bp"></p></div></div>
-    <div id="result" class="pane"><div class="band"><h2 id="rh"></h2><p id="rp"></p><div id="tally"></div><div class="row"><button id="again">もういちど</button><button id="home" class="sub">タイトルへ</button></div></div></div>
+    <div id="result" class="pane"><div class="band"><h2 id="rh"></h2><p id="rp"></p><p id="rr" role="status"></p><div id="tally"></div><div class="row"><button id="again">もういちど</button><button id="home" class="sub">タイトルへ</button></div></div></div>
     <div id="pause" class="pane"><div class="band"><h2>ポーズ</h2><div class="row"><button id="resume">つづける</button><button id="quit" class="sub">タイトルへ</button></div></div></div>
     <div id="msg" role="status"></div>
     <div id="stick" class="touch"><i></i></div>
@@ -298,7 +329,7 @@ function setup(){
  L.e.split(' ').forEach((s,i)=>{if(remain&&!remain.includes(i))return;const[x,y]=s.slice(1).split(',').map(Number);addTank(s[0],x,y,Math.PI).id=i});
  fieldT=0;elapsed=0;hud();
 }
-const show=id=>{for(const p of['title','online','banner','result','pause'])$(p).classList.toggle('on',p===id);document.body.classList.toggle('playing',(state==='play'||state==='intro'||state==='dead'||state==='clear')&&!paused)};
+const show=id=>{for(const p of['title','online','name','rank','banner','result','pause'])$(p).classList.toggle('on',p===id);document.body.classList.toggle('playing',(state==='play'||state==='intro'||state==='dead'||state==='clear')&&!paused)};
 const foes=()=>tanks.filter(t=>t.alive&&!t.pl);
 function intro(){state='intro';timer=2.1;setup();introUI()}
 function introUI(){$('bh').textContent='ミッション '+(mi+1);$('bp').textContent=`敵戦車 ×${foes().length}  のこり ×${lives}`;show('banner');jingle([392,392,392,523,0,392,523,659])}
@@ -307,11 +338,11 @@ function title(){leave();state='title';paused=false;clearAll();build({w:'0,0,2,2
  [...'batyrgvwk'].forEach((k,i)=>addTank(k,2.5+i*2,5+(i%2)*1.3,Math.PI/2));const p=addTank('P',10.5,8.6,-Math.PI/2);p.k='P';
  const best=store.get('best',0),c=[5,10,15].filter(n=>best>=n);$('cont').innerHTML=c.map(n=>`<button class="sub" data-n="${n}">ミッション${n+1}から</button>`).join('');
  mi=0;lives=3;hud();show('title')}
-function clearUI(up){$('bh').textContent='ミッションクリア!';$('bp').textContent=up?'のこりが1ふえた!':'';show('banner');jingle([523,523,523,659,784,0,659,784])}
+function clearUI(up){cleared();$('bh').textContent='ミッションクリア!';$('bp').textContent=up?'のこりが1ふえた!':'';show('banner');jingle([523,523,523,659,784,0,659,784])}
 function finish(win){state='over';won=win;$('again').hidden=!!guest();$('rh').textContent=win?'全ミッションクリア!':'ゲームオーバー';const n=Object.values(kills).reduce((a,b)=>a+b,0);
  $('rp').textContent=(win?'おめでとう! ':`ミッション ${mi+1} まで進みました。 `)+`たおした戦車 ${n} 台`+(net?` (1P ${net.k[0]}・2P ${net.k[1]})`:'')+(guest()?' 1Pが次を選ぶのを待っています。':'');
  $('tally').innerHTML=Object.keys(KIND).filter(k=>kills[k]).map(k=>`<span><svg viewBox="0 0 34 24" role="img" aria-label="${KIND[k].name}"><rect x="1" y="12" width="28" height="11" rx="5" fill="#2b1c14"/><rect x="3" y="9" width="24" height="8" rx="2" fill="${KIND[k].col}"/><rect x="8" y="2" width="13" height="9" rx="3" fill="${KIND[k].col}"/><rect x="20" y="4" width="13" height="4" rx="1" fill="${KIND[k].col}"/></svg>×${kills[k]}</span>`).join('');
- show('result');jingle(win?[523,659,784,1047,784,1047,1319]:[392,370,349,330,0,196],.17)}
+ show('result');showRank();jingle(win?[523,659,784,1047,784,1047,1319]:[392,370,349,330,0,196],.17)}
 let hudKey='';
 function hud(){const s=me?me.d.max-bullets.filter(b=>b.o===me).length:5,m=me?me.d.mines-mines.filter(b=>b.o===me).length:2,e=state==='title'?0:foes().length,k=[s,m,e,lives,mi].join();if(k===hudKey)return;hudKey=k;
  $('hs').innerHTML=[0,1,2,3,4].map(i=>`<i class="${i<s?'':'off'}"></i>`).join('');$('hm').innerHTML=[0,1].map(i=>`<i class="${i<m?'':'off'}"></i>`).join('');$('hl').textContent=lives;$('hn').textContent=mi+1;$('he').textContent=e}
@@ -428,7 +459,7 @@ function update(dt){
  else if(state==='clear'){timer-=dt;if(timer<=0){remain=null;if(mi+1>=LV.length)return finish(true);mi++;store.set('best',Math.max(mi,store.get('best',0)));intro()}}
  else if(state==='dead'){timer-=dt;if(timer<=0){lives--;remain=foes().map(t=>t.id);
    if(lives<=0){hud();return finish(false)}
-   if(!remain.length){remain=null;if(mi+1>=LV.length)return finish(true);mi++}
+   if(!remain.length){cleared();remain=null;if(mi+1>=LV.length)return finish(true);mi++}
    intro()}}
 }
 function draw(){
@@ -465,10 +496,53 @@ addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if((e.co
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{if(!net)setPause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);if(net)netSend(true)}});
 const go=n=>{document.activeElement?.blur();begin(n)};
-$('co').onclick=openOnline;$('start').onclick=()=>go(0);$('cont').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
+$('co').onclick=()=>withName(openOnline);$('start').onclick=()=>withName(()=>go(0));$('cont').onclick=e=>{const b=e.target.closest('button');if(b)go(+b.dataset.n)};
 $('again').onclick=()=>go(state==='over'&&mi+1<LV.length?Math.floor(mi/5)*5:0);$('home').onclick=$('quit').onclick=title;$('resume').onclick=()=>setPause(false);
 $('pbtn').onclick=()=>{setPause(!paused)};
 const ml=()=>{$('mute').textContent=muted?'音 オフ':'音 オン'};ml();$('mute').onclick=()=>{muted=!muted;store.set('mute',muted);if(master)master.gain.value=muted?0:.5;ml();$('mute').blur()};
+
+/* ---------- ニックネームとランキング ----------
+ 記録は同じサーバーの /api/ に送る。Claudeのページの中では使えないので出さない */
+const API=window.claude?null:'api/';
+const cleanName=v=>typeof v==='string'?Array.from(v.slice(0,200).normalize('NFC').replace(/[\p{C}\p{Z}]+/gu,' ').trim()).slice(0,10).join('').trim():'';
+let who=store.get('player',null),skipName=false,nameThen=null,sending=null,lastRank={},rmode='solo',rseq=0;
+if(!who||!/^[0-9a-f]{32}$/.test(who.id))who={id:[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''),name:'',k:''};
+const named=()=>!!(API&&who.name&&who.k);
+async function api(p,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
+ try{const r=await fetch(API+p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal}:{signal:c.signal});const j=await r.json().catch(()=>null);if(!r.ok||!j)throw{status:r.status};return j}finally{clearTimeout(t)}}
+function nameBtn(){$('nbtn').textContent=who.name?'なまえ: '+who.name:'なまえを登録';$('subrow').hidden=!API}
+function openName(then){nameThen=then||null;$('nick').value=who.name;$('nm').textContent='ランキングと2人プレイで表示されます。だれでも見られるので、本名は避けてください。';$('nskip').textContent=then?'登録しないで遊ぶ':'もどる';$('nok').disabled=false;show('name');$('nick').focus()}
+const withName=f=>{audio();if(!API||who.name||skipName)f();else openName(f)};
+const nameDone=()=>{const f=nameThen;nameThen=null;$('nick').blur();f?f():show('title')};
+async function saveName(){if($('nok').disabled)return;const n=cleanName($('nick').value);if(!n){$('nm').textContent='ニックネームを入れてください。';$('nick').focus();return}
+ $('nok').disabled=true;$('nm').textContent='登録しています…';
+ try{const r=await api('name',{id:who.id,name:n});who={id:who.id,name:r.name,k:r.k};store.set('player',who);nameBtn();if($('name').classList.contains('on'))nameDone()}
+ catch(e){$('nm').textContent=e&&e.status===429?'少し待ってからもう一度ためしてください。':'登録できませんでした。通信を確かめて、もう一度ためしてください。'}
+ $('nok').disabled=false}
+$('nok').onclick=saveName;$('nick').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)saveName()};
+$('nskip').onclick=()=>{if(nameThen)skipName=true;nameDone()};$('nbtn').onclick=()=>openName();nameBtn();
+/* 面をクリアするたびに送る。送れなかった分は端末に残し、次の機会に送り直す */
+function cleared(){if(!named())return;const s=mi+1;let mode='solo',mate='';
+ if(net){mode='coop';mate=net.mk||'';if(guest()&&mate)return} // 2人の記録は1Pが送る。1Pが未登録なら2Pが送る
+ const q=store.get('queue',{}),k=mode+mate;if(!(q[k]&&q[k].stage>=s))q[k]={mode,mate,stage:s};store.set('queue',q);flush()}
+function flush(){if(!named())return Promise.resolve();return sending=sending||(async()=>{await null;try{for(;;){const q=store.get('queue',{}),k=Object.keys(q)[0];if(!k)break;const j=q[k];let r=null;
+   try{r=await api('score',{id:who.id,...j})}catch(e){if(e&&e.status===409){await api('name',{id:who.id,name:who.name});continue}if(!(e&&e.status===400))throw e}
+   if(r)lastRank[j.mode]=r;const n=store.get('queue',{});if(n[k]&&n[k].stage===j.stage){delete n[k];store.set('queue',n)}}}catch{}finally{sending=null}})()}
+async function showRank(){const mode=net?'coop':'solo';$('rr').textContent='';if(!named())return;await flush();if(state!=='over')return;
+ if(Object.values(store.get('queue',{})).some(j=>j.mode===mode)){$('rr').textContent='記録を送れませんでした。次に遊ぶときに送り直します。';return}
+ if(net&&guest()&&net.mk){ // 1Pの送信が届くのを待って、自分の最高の組を見る
+  await new Promise(r=>setTimeout(r,1200));try{const d=await api('ranking?mode=coop&k='+who.k);if(d.me)lastRank.coop={rank:d.me.rank,total:d.total,best:d.me.s}}catch{}if(state!=='over')return}
+ const r=lastRank[mode];if(r)$('rr').textContent=`ランキング ${r.rank}位(${r.total}${mode==='coop'?'組':'人'}中) 最高 ${stageText(r.best)}`}
+const stageText=s=>s>=LV.length?'全クリア':`ミッション${s}クリア`;
+async function openRank(mode){rmode=mode;const my=++rseq;show('rank');$('rsolo').setAttribute('aria-pressed',mode==='solo');$('rcoop').setAttribute('aria-pressed',mode==='coop');
+ $('rlist').textContent='';$('rme').hidden=true;$('rstat').textContent='読み込んでいます…';
+ try{await flush();const d=await api('ranking?mode='+mode+(named()?'&k='+who.k:''));if(my!==rseq)return;
+  const cells=(r,el)=>{for(const[c,t]of[['rk',r.rank+'位'],['nm',r.names.join(' & ')],['st',r.s>=LV.length?'全クリア':r.s+'面']]){const s=document.createElement('span');s.className=c;s.textContent=t;el.append(s)}return el};
+  $('rstat').textContent=d.rows.length?'':'まだ記録がありません。最初の1人になりましょう!';
+  for(const r of d.rows){const li=cells(r,document.createElement('li'));if(r.me)li.classList.add('me');$('rlist').append(li)}
+  if(d.me&&d.me.rank>d.rows.length){$('rme').textContent='';cells(d.me,$('rme'));$('rme').hidden=false}
+ }catch{if(my===rseq)$('rstat').textContent='ランキングを読み込めませんでした。少し待ってからもう一度ためしてください。'}}
+$('rbtn').onclick=()=>openRank('solo');$('rsolo').onclick=()=>openRank('solo');$('rcoop').onclick=()=>openRank('coop');$('rback').onclick=()=>{rseq++;show('title')};
 
 /* ---------- 2人オンライン協力 ----------
  1P(ホスト)の画面がゲーム全体を進め、盤面を presence で送る。
@@ -515,7 +589,7 @@ async function enter(role,code,again=3){
   if(!lob)return bad('この画面ではオンラインにつなげませんでした。Claudeにサインインして、共有されたリンクから開いてください。');
   const room=await lob.join('tank-'+code);if(my!==trying){room.leave().catch(()=>{});return}
   net={role,code,room,mate:null,k:[0,0],n:0,sent:0,since:performance.now(),miss:0,wait:false,f:0,m:0,seenF:null,seenM:null,rtt:.1,last:null,lastEv:0,dirty:true};
-  await room.presence({r:role});if(!net||net.room!==room)return;
+  await room.presence({r:role,nm:who.name,k:who.k});if(!net||net.room!==room)return;
   document.body.classList.toggle('p2',role==='guest');$('who').textContent=role==='host'?'1P':'2P';$('who').hidden=false;
   lobby(role==='host'?'この番号を相手に伝えてください。相手が入るのを待っています。':'部屋をさがしています…',code);
  }catch(e){const c=e&&e.code;if(my!==trying)return;if(c==='taken'&&role==='host'&&again)return enter(role,newCode(),again-1);
@@ -536,9 +610,9 @@ function netTick(now){
   const other=ps.find(p=>p.presence.r===(net.role==='host'?'guest':'host'));
   if(!on||!other){if(net.role==='guest'&&now-net.since>9000){leave();lobby('その番号の部屋が見つかりません。番号を確かめてください。')}return}
   if(net.role==='guest'){const mine=net.room.peers().find(p=>p.sameTab);if(!mine||!other.presence.to)return;if(other.presence.to!==mine.peer){leave();lobby('その部屋はもう2人そろっています。');return}}
-  net.mate=other.peer;net.miss=0;
-  if(net.role==='host'){net.room.presence({to:other.peer}).catch(()=>{});$('om').textContent='2Pが入りました! いつでも始められます。';$('ostart').hidden=false;$('ostart').focus();jingle([523,659,784])}
-  else $('om').textContent='入れました! 1Pが始めるのを待っています。';
+   net.mate=other.peer;net.miss=0;net.mn=cleanName(other.presence.nm);net.mk=/^[0-9a-f]{16}$/.test(other.presence.k)&&other.presence.k!==who.k?other.presence.k:'';
+  if(net.role==='host'){net.room.presence({to:other.peer}).catch(()=>{});$('om').textContent=(net.mn?net.mn+' さん(2P)':'2P')+'が入りました! いつでも始められます。';$('ostart').hidden=false;$('ostart').focus();jingle([523,659,784])}
+  else $('om').textContent='入れました! '+(net.mn?net.mn+' さん(1P)':'1P')+'が始めるのを待っています。';
  }
  const p=on&&ps.find(p=>p.peer===net.mate);
  if(!p){net.miss=net.miss||now;if(now-net.miss>(on?4000:12000))return lost();if(now-net.miss>700){net.wait=true;if(state!=='title')note('相手との接続を待っています…',1)}}

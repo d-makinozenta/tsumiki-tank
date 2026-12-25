@@ -19,14 +19,30 @@
 3. 相手が番号を入れて「番号で入る」を押す
 4. 部屋をつくった人が「ゲーム開始」を押す
 
+### ニックネームとランキング
+
+ニックネームを登録すると、クリアした面がランキングに載ります。1人プレイと2人プレイは別々です。同じ面なら、先に着いた方が上になります。
+
 ## サーバーに置く
 
-ビルドは不要です。次の2つを同じ場所に置けば動きます。
+ビルドは不要です。`index.html` と `vendor/` を同じ場所に置けば遊べます。
 
-- `index.html`
-- `vendor/`
+ランキングも使うには、`server/index.js`(Node.js 18以上、追加のライブラリなし)を動かし、同じドメインの `/api/` をそこへ流します。
 
-手元で試すときは、このフォルダで `npx http-server` などを動かして開いてください。
+1. `.env` に、記録を残すフォルダを `TANK_DATA=/path/to/data` と書く(公開フォルダの外)
+2. `docker compose up -d`(`127.0.0.1:3794` で待ち受ける)
+3. nginx に次を足す
+
+```nginx
+location ^~ /server/ { deny all; }
+location /api/ {
+    proxy_pass http://127.0.0.1:3794;
+    proxy_set_header X-Real-IP $remote_addr;
+    client_max_body_size 4k;
+}
+```
+
+記録は `TANK_DATA` の `ranking.json` に入ります。手で直すときは、先に `docker compose stop` で止めてください。クリアの記録はブラウザから送られるので、不正な記録を完全には防げません。
 
 ## 通信について
 

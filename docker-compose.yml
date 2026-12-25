@@ -1,0 +1,17 @@
+# ランキングの保存プログラム。外からは直接つながらず、nginx が /api/ だけをここへ流す
+name: tsumiki-tank
+services:
+  ranking:
+    image: node:22-alpine
+    user: "1000:1000"
+    working_dir: /app
+    command: ["node", "index.js"]
+    environment: { PORT: "8787", DATA_DIR: /data }
+    ports: ["127.0.0.1:3794:8787"]
+    # 記録の置き場所は .env の TANK_DATA で決める(公開フォルダの外にすること)
+    volumes: ["./server:/app:ro", "${TANK_DATA:?.env に TANK_DATA を書いてください}:/data"]
+    init: true
+    mem_limit: 128m
+    cpus: 0.25
+    restart: unless-stopped
+    logging: { driver: json-file, options: { max-size: "5m", max-file: "3" } }
