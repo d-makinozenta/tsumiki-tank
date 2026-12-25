@@ -4,7 +4,10 @@
 <meta charset="utf-8">
 <title>つみきタンク</title>
 <meta name="claude:search" content="つみきタンク is a 3D top-down toy tank action game in Japanese, played on a wooden building-block board. The player drives a small blue tank, aims with the mouse, bounces shells off walls and lays bombs to clear 20 missions of enemy tanks. It resembles classic living-room tank mini games. Works with keyboard and mouse or touch. Two players can also play online co-op by sharing a four-digit room number.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="つみきタンク">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
 :root{color-scheme:light;--red:#c8372d;--deep:#8f1f1b;--blue:#2470c8;--yel:#ffd23e;--ink:#3a2314;--cream:#fff4dc}
@@ -78,6 +81,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
 #rstat{margin:4px 0}#rstat:empty{display:none}
 #rank .row{margin-top:14px}
 #rr:empty,#pm:empty{display:none}
+#fnote{margin:10px 0 0;font-size:14px;line-height:1.4}#fbtn[hidden],#fnote[hidden]{display:none}
 /* タッチ */
 .touch{display:none}
 .coarse.playing .touch{display:block}
@@ -85,7 +89,12 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
 #stick i{position:absolute;left:36px;top:36px;width:48px;height:48px;border-radius:50%;background:var(--blue);box-shadow:0 4px 0 #0005}
 #bomb{position:absolute;right:18px;bottom:30px;width:92px;height:92px;border-radius:50%;padding:0;touch-action:none}
 @media(max-width:640px){.keys{grid-template-columns:repeat(2,minmax(0,1fr))}.card{padding:12px 14px}#hud{flex-wrap:wrap;justify-content:center;padding:8px 10px;font-size:14px}#hud b{font-size:20px}}
-@media(max-height:520px){.keys{font-size:13px;margin-bottom:8px}.card{padding:10px 16px}#hud{min-height:52px;padding-block:3px}}
+@media(max-height:520px){#fnote{display:none}.keys{font-size:13px;margin-bottom:8px}.card{padding:10px 16px}#hud{min-height:52px;padding-block:3px}}
+/* 画面の切り欠きや下のバーをよける */
+.pane{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+#title{padding-top:max(clamp(12px,4vh,44px),env(safe-area-inset-top))}
+#hud{padding-left:max(10px,env(safe-area-inset-left));padding-right:max(10px,env(safe-area-inset-right));padding-bottom:max(4px,env(safe-area-inset-bottom))}
+#stick{left:max(14px,env(safe-area-inset-left))}#bomb{right:max(18px,env(safe-area-inset-right))}
 </style>
 </head>
 <body>
@@ -97,6 +106,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
         <ul class="keys" id="keys"></ul>
         <div class="row"><button id="start">はじめる</button><button id="co" class="sub">2人でオンライン</button><span id="cont" class="row"></span></div>
         <div class="row" id="subrow" hidden><button id="rbtn" class="sub">ランキング</button><button id="nbtn" class="sub"></button></div>
+        <p id="fnote" hidden>全画面で遊ぶには、ブラウザの共有ボタンから「ホーム画面に追加」を選び、追加されたアイコンから開いてください。</p>
       </div>
     </div>
     <div id="online" class="pane"><div class="card">
@@ -124,7 +134,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
   <div id="hud">
     <div><span id="who" hidden></span><span>のこり <b id="hl">3</b></span><span class="pips" id="hs" role="img" aria-label="撃てる砲弾"></span><span class="pips m" id="hm" role="img" aria-label="置ける爆弾"></span></div>
     <div><span>ミッション <b id="hn">1</b></span><span>敵戦車 <b id="he">0</b></span></div>
-    <div><button id="mute">音 オン</button><button id="pbtn">ポーズ</button></div>
+    <div><button id="mute">音 オン</button><button id="fbtn" hidden>全画面</button><button id="pbtn">ポーズ</button></div>
   </div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
@@ -479,7 +489,8 @@ function fit(){const w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;r
 new ResizeObserver(fit).observe(stage);fit();
 
 /* ---------- 操作 ---------- */
-$('keys').innerHTML=(coarse?[['スティック','戦車を動かす'],['タップ','その場所へ撃つ'],['爆弾ボタン','爆弾を置く'],['積み木','砲弾が1回はね返る']]:[['WASD・矢印','戦車を動かす'],['マウス・クリック','ねらって撃つ'],['スペース','爆弾(右クリックも可)'],['P','ポーズ']]).map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
+const root=document.documentElement,fullOK=!!(document.fullscreenEnabled||document.webkitFullscreenEnabled),isFull=()=>!!(document.fullscreenElement||document.webkitFullscreenElement);
+$('keys').innerHTML=(coarse?[['スティック','戦車を動かす'],['タップ','その場所へ撃つ'],['爆弾ボタン','爆弾を置く'],['積み木','砲弾が1回はね返る']]:[['WASD・矢印','戦車を動かす'],['マウス・クリック','ねらって撃つ'],['スペース','爆弾(右クリックも可)'],fullOK?['P・F','ポーズ・全画面']:['P','ポーズ']]).map(([a,b])=>`<li><b>${a}</b>${b}</li>`).join('');
 const ray=new T.Raycaster(),pl=new T.Plane(new T.Vector3(0,1,0),-.47),hitP=new T.Vector3();
 function point(e){const r=stage.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:1-(e.clientY-r.top)/r.height*2},cam);if(ray.ray.intersectPlane(pl,hitP)){aim.x=hitP.x+W/2;aim.y=hitP.z+H/2}}
 stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!e.target.closest('.touch'))point(e)});
@@ -492,6 +503,7 @@ const s0=()=>{stick.x=stick.y=0;knob.style.transform=''};st.addEventListener('po
 $('bomb').addEventListener('pointerdown',e=>{e.preventDefault();if(state==='play')wantMine=true});
 function setPause(v){if(net)net.dirty=true;if(v&&!['play','intro','dead','clear'].includes(state))return;if(v===paused)return;paused=v;for(const k in keys)keys[k]=false;s0();firing=wantMine=false;pauseNote();show(v?'pause':state==='intro'||state==='clear'?'banner':null);if(v)$('resume').focus();else document.activeElement?.blur()}
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;if((e.code==='KeyP'||e.code==='Escape')&&!e.repeat){setPause(!paused);return}
+ if(e.code==='KeyF'&&!e.repeat&&fullOK&&e.target.tagName!=='INPUT'){toggleFull();return}
  if(state==='title'||state==='over'||paused)return;if(/^(Arrow|Space)/.test(e.code))e.preventDefault();if(e.code==='Space'&&!e.repeat&&state==='play')wantMine=true;keys[e.code]=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{if(!net)setPause(true)});document.addEventListener('visibilitychange',()=>{if(document.hidden){setPause(true);if(net)netSend(true)}});
@@ -500,6 +512,17 @@ $('co').onclick=()=>withName(openOnline);$('start').onclick=()=>withName(()=>go(
 $('again').onclick=()=>go(state==='over'&&mi+1<LV.length?Math.floor(mi/5)*5:0);$('home').onclick=$('quit').onclick=title;$('resume').onclick=()=>setPause(false);
 $('pbtn').onclick=()=>{setPause(!paused)};
 const ml=()=>{$('mute').textContent=muted?'音 オフ':'音 オン'};ml();$('mute').onclick=()=>{muted=!muted;store.set('mute',muted);if(master)master.gain.value=muted?0:.5;ml();$('mute').blur()};
+
+/* ---------- 全画面 ----------
+ Escや戻る操作で全画面が解けたときは、Escの本来の動きに合わせてポーズにする */
+let fullAsk=false;
+async function toggleFull(){$('fbtn').blur();
+ try{if(isFull()){fullAsk=true;await(document.exitFullscreen||document.webkitExitFullscreen).call(document)}
+  else{await(root.requestFullscreen||root.webkitRequestFullscreen).call(root,{navigationUI:'hide'});if(coarse)await screen.orientation?.lock?.('landscape')}}catch{fullAsk=false}}
+function fullChange(){const f=isFull();$('fbtn').textContent=f?'全画面をやめる':'全画面';if(!f&&!fullAsk)setPause(true);fullAsk=false}
+for(const n of['fullscreenchange','webkitfullscreenchange'])document.addEventListener(n,fullChange);
+$('fbtn').hidden=!fullOK;$('fbtn').onclick=toggleFull;
+$('fnote').hidden=fullOK||!!window.claude||!/iPhone|iPod/.test(navigator.userAgent)||!!navigator.standalone;
 
 /* ---------- ニックネームとランキング ----------
  記録は同じサーバーの /api/ に送る。Claudeのページの中では使えないので出さない */
