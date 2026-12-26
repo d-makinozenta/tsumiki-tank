@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <title>つみきタンク</title>
 <meta name="claude:search" content="つみきタンク is a 3D top-down toy tank action game in Japanese, played on a wooden building-block board. The player drives a small blue tank, aims with the mouse, bounces shells off walls and lays bombs to clear 20 missions of enemy tanks. It resembles classic living-room tank mini games. Works with keyboard and mouse or touch. Two players can also play online co-op by sharing a four-digit room number.">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="つみきタンク">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=M+PLUS+Rounded+1c:wght@500;800&display=swap">
 <style>
 :root{color-scheme:light;--red:#c8372d;--deep:#8f1f1b;--blue:#2470c8;--yel:#ffd23e;--ink:#3a2314;--cream:#fff4dc}
-*{box-sizing:border-box;min-width:0}
+*{box-sizing:border-box;min-width:0;touch-action:none}
 html,body{height:100%}
 body{margin:0;background:#3f8fb5;color:var(--ink);font:500 16px/1.6 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN","Yu Gothic UI",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #app{position:fixed;inset:0;display:flex;flex-direction:column}
@@ -94,6 +94,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
 #result .t1{background:#fff4dc;color:#a52a18}#tally .vt{padding:4px 12px;border-radius:8px;overflow-wrap:anywhere}
 #tags{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 .tag{position:absolute;left:0;top:0;padding:1px 7px;border-radius:7px;color:#fff;font-size:12px;line-height:1.4;font-weight:800;white-space:nowrap}.tag.mine{outline:2px solid var(--yel)}
+#rlist *{touch-action:pan-y}
 /* タッチ */
 .touch{display:none}
 .coarse.playing .touch{display:block}
@@ -532,6 +533,9 @@ function point(e){const r=stage.getBoundingClientRect();ray.setFromCamera({x:(e.
 stage.addEventListener('pointermove',e=>{if(e.pointerType!=='touch'||!e.target.closest('.touch'))point(e)});
 stage.addEventListener('pointerdown',e=>{if(e.target.closest('button,.touch'))return;point(e);if(state!=='play'||paused)return;audio();if(e.button===2)wantMine=true;else if(e.button===0){firing=true;if(me)me.ta=Math.atan2(aim.y-me.y,aim.x-me.x)}});
 addEventListener('contextmenu',e=>e.preventDefault());
+/* 画面のズームを止める。iPhoneはviewportの指定を無視するので、ここでも止める */
+for(const n of['gesturestart','gesturechange'])document.addEventListener(n,e=>e.preventDefault(),{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1&&e.cancelable)e.preventDefault()},{passive:false});
 const st=$('stick'),knob=st.firstElementChild;
 const sm=e=>{const r=st.getBoundingClientRect();let x=(e.clientX-r.left-r.width/2)/46,y=(e.clientY-r.top-r.height/2)/46;const l=Math.max(1,Math.hypot(x,y));stick.x=x/l;stick.y=y/l;knob.style.transform=`translate(${stick.x*40}px,${stick.y*40}px)`};
 st.addEventListener('pointerdown',e=>{st.setPointerCapture(e.pointerId);sm(e)});st.addEventListener('pointermove',e=>{if(st.hasPointerCapture(e.pointerId))sm(e)});
