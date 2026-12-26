@@ -16,14 +16,15 @@ function save() { clearTimeout(timer); timer = null; fs.writeFileSync(FILE + '.t
 function changed() { delete sorted.solo; delete sorted.coop; timer = timer || setTimeout(() => { timer = null; try { save(); } catch (e) { console.error('保存できませんでした', e.message); changed(); } }, 300); }
 for (const s of ['SIGTERM', 'SIGINT']) process.on(s, () => { if (timer) save(); process.exit(0); });
 
-const cleanName = v => typeof v === 'string' ? Array.from(v.slice(0, 200).normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()).slice(0, 10).join('').trim() : '';
+const cleanName = v => typeof v === 'string' ? Array.from(v.slice(0, 200).normalize('NFC').replace(/[\p{C}\p{Z}]+/gu, ' ').trim()).slice(0, 6).join('').trim() : '';
 // 端末の秘密の番号は保存せず、ハッシュだけを公開の番号として使う
 const keyOf = id => typeof id === 'string' && /^[0-9a-f]{32}$/.test(id) ? createHash('sha256').update(id).digest('hex').slice(0, 16) : null;
 const isKey = k => typeof k === 'string' && /^[0-9a-f]{16}$/.test(k);
 
 // 進んだ面が多い順。同じなら先に着いた方が上
 const list = mode => sorted[mode] = sorted[mode] || Object.entries(db[mode]).map(([id, r]) => ({ id, ks: id.split('+'), s: r.s, at: r.at })).sort((a, b) => b.s - a.s || a.at - b.at);
-const nameOf = k => has(db.players, k) ? db.players[k].n : 'ゲスト';
+// 前に登録された長い名前も、出すときに6文字へそろえる
+const nameOf = k => has(db.players, k) ? cleanName(db.players[k].n) : 'ゲスト';
 function ranking(mode, k) {
   const l = list(mode), row = (r, i) => ({ rank: i + 1, names: r.ks.map(nameOf), s: r.s, me: !!k && r.ks.includes(k) });
   const i = k ? l.findIndex(r => r.ks.includes(k)) : -1;

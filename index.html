@@ -134,7 +134,7 @@ button.sub{background:var(--cream);box-shadow:0 5px 0 #b99a6b}
     </div></div>
     <div id="name" class="pane"><div class="card">
       <h2>ニックネーム</h2><p id="nm" role="status"></p>
-      <input id="nick" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ニックネーム(10文字まで)" placeholder="10文字まで">
+      <input id="nick" maxlength="20" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="ニックネーム(6文字まで)" placeholder="6文字まで">
       <div class="row"><button id="nok">登録する</button><button id="nskip" class="sub"></button></div>
     </div></div>
     <div id="rank" class="pane"><div class="card">
@@ -567,9 +567,10 @@ $('fnote').hidden=fullOK||!!window.claude||!/iPhone|iPod/.test(navigator.userAge
 /* ---------- ニックネームとランキング ----------
  記録は同じサーバーの /api/ に送る。Claudeのページの中では使えないので出さない */
 const API=window.claude?null:'api/';
-const cleanName=v=>typeof v==='string'?Array.from(v.slice(0,200).normalize('NFC').replace(/[\p{C}\p{Z}]+/gu,' ').trim()).slice(0,10).join('').trim():'';
+const cleanName=v=>typeof v==='string'?Array.from(v.slice(0,200).normalize('NFC').replace(/[\p{C}\p{Z}]+/gu,' ').trim()).slice(0,6).join('').trim():'';
 let who=store.get('player',null),skipName=false,nameThen=null,sending=null,lastRank={},rmode='solo',rseq=0;
 if(!who||!/^[0-9a-f]{32}$/.test(who.id))who={id:[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,'0')).join(''),name:'',k:''};
+who.name=cleanName(who.name); // 前に長い名前を登録した端末も6文字にそろえる
 const named=()=>!!(API&&who.name&&who.k);
 async function api(p,body){const c=new AbortController(),t=setTimeout(()=>c.abort(),8000);
  try{const r=await fetch(API+p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),signal:c.signal}:{signal:c.signal});const j=await r.json().catch(()=>null);if(!r.ok||!j)throw{status:r.status};return j}finally{clearTimeout(t)}}
@@ -582,6 +583,9 @@ async function saveName(){if($('nok').disabled)return;const n=cleanName($('nick'
  try{const r=await api('name',{id:who.id,name:n});who={id:who.id,name:r.name,k:r.k};store.set('player',who);nameBtn();if($('name').classList.contains('on'))nameDone()}
  catch(e){$('nm').textContent=e&&e.status===429?'少し待ってからもう一度ためしてください。':'登録できませんでした。通信を確かめて、もう一度ためしてください。'}
  $('nok').disabled=false}
+/* 7文字目からは消す。変換中に消すと入力が壊れるので、確定してから */
+const cutName=()=>{const a=Array.from($('nick').value);if(a.length>6)$('nick').value=a.slice(0,6).join('')};
+$('nick').oninput=e=>{if(!e.isComposing)cutName()};$('nick').addEventListener('compositionend',cutName);
 $('nok').onclick=saveName;$('nick').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing)saveName()};
 $('nskip').onclick=()=>{if(nameThen)skipName=true;nameDone()};$('nbtn').onclick=()=>openName();nameBtn();
 /* 面をクリアするたびに送る。送れなかった分は端末に残し、次の機会に送り直す */
